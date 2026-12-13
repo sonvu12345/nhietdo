@@ -41,7 +41,7 @@ h1{margin:0;font-size:clamp(22px,5.4vw,32px);line-height:1.1;font-weight:750;let
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);transition:opacity .4s}
 .cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.lbl{display:flex;align-items:center;gap:8px;color:var(--mute);font-weight:600;font-size:14px}
+.lbl{white-space:nowrap;display:flex;align-items:center;gap:8px;color:var(--mute);font-weight:600;font-size:14px}
 .lbl svg{width:18px;height:18px}
 .tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}
 .valrow{position:relative;display:grid;place-items:center;margin:8px auto 4px;width:min(100%,230px);aspect-ratio:1}
@@ -71,6 +71,38 @@ h1{margin:0;font-size:clamp(22px,5.4vw,32px);line-height:1.1;font-weight:750;let
 .plot+.plot{margin-top:18px}
 .axis{fill:var(--faint);font-size:10.5px}
 .empty{fill:var(--faint);font-size:13px}
+/* suc khoe */
+.health{margin-top:14px}
+.verdict{display:flex;align-items:center;gap:14px;margin:14px 0 4px}
+.vbadge{flex:none;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.verdict b{display:block;font-size:20px;font-weight:750;letter-spacing:-.01em}
+.verdict span{display:block;color:var(--mute);font-size:13.5px}
+.hrows{display:grid;gap:10px;margin-top:14px}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;border-radius:14px;background:var(--card2)}
+.hrow .k{font-size:12.5px;color:var(--mute);font-weight:650}
+.hrow .v{font-weight:750;font-size:14px;text-align:right;white-space:nowrap}
+.hrow p{grid-column:1/-1;margin:2px 0 0;font-size:13.5px;color:var(--ink)}
+.bar{grid-column:1/-1;position:relative;height:6px;border-radius:99px;margin:8px 0 2px}
+.bar i{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translateX(-50%);transition:left .6s}
+.tips{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.tips li{font-size:13.5px;padding-left:22px;position:relative}
+.tips li::before{content:"→";position:absolute;left:2px;color:var(--faint)}
+/* nhat ky */
+.logcard{margin-top:14px}
+.loglist{list-style:none;margin:12px 0 0;padding:0}
+.loglist li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+.loglist li:first-child{border-top:0}
+.ico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+.ico.down{background:#ffe4e6;color:#e11d48}.ico.up{background:#d1fae5;color:#059669}.ico.warn{background:#fef3c7;color:#b45309}.ico.info{background:#e0f2fe;color:#0369a1}.ico.net{background:#ede9fe;color:#6d28d9}
+.ev b{display:block;font-weight:650;font-size:14.5px}
+.ev span{display:block;color:var(--mute);font-size:12.5px}
+.when{color:var(--faint);font-size:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.when b{display:block;color:var(--ink);font-size:13.5px;font-weight:650}
+.logfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.lnk{font:600 13px inherit;color:#0369a1;background:none;border:0;padding:8px 0;cursor:pointer}
+.lnk.mute{color:var(--faint)}
+.sum{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:650;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}
 /* settings */
 #rej{color:var(--warn);font-size:13px;text-align:center;margin:10px 0 0;min-height:1em}
 details.set{margin-top:14px;padding:0}
@@ -144,6 +176,26 @@ footer{color:var(--faint);font-size:12px;text-align:center;margin-top:20px}
   <div class="plot"><h3><span>Nhiệt độ (°C)</span><span id="tRange"></span></h3><svg id="chT"></svg></div>
   <div class="plot"><h3><span>Độ ẩm (%RH)</span><span id="hRange"></span></h3><svg id="chH"></svg></div>
 </section>
+<section class="card health" id="health">
+  <div class="cardhead"><span class="lbl">Sức khỏe &amp; tiện nghi</span><span class="tag" id="hiTag">—</span></div>
+  <div class="verdict"><div class="vbadge" id="vIco">…</div><div><b id="vTitle">Đang chờ số đo</b><span id="vSub">Đánh giá dựa trên nhiệt độ, độ ẩm và chỉ số nóng bức</span></div></div>
+  <div class="hrows">
+    <div class="hrow"><span class="k">Nhiệt độ cảm nhận (chỉ số nóng bức)</span><span class="v" id="hiV">–</span>
+      <div class="bar" style="background:linear-gradient(90deg,#34d399 0 30%,#fde047 30% 50%,#fb923c 50% 72%,#f43f5e 72% 90%,#9f1239 90%)"><i id="hiDot" style="left:0"></i></div><p id="hiP"></p></div>
+    <div class="hrow"><span class="k">Nhiệt độ phòng</span><span class="v" id="tcV">–</span>
+      <div class="bar" style="background:linear-gradient(90deg,#60a5fa 0 20%,#5eead4 20% 32%,#34d399 32% 64%,#fbbf24 64% 76%,#f43f5e 76%)"><i id="tcDot" style="left:0"></i></div><p id="tcP"></p></div>
+    <div class="hrow"><span class="k">Độ ẩm</span><span class="v" id="rhV">–</span>
+      <div class="bar" style="background:linear-gradient(90deg,#fbbf24 0 30%,#34d399 30% 60%,#60a5fa 60% 70%,#6366f1 70%)"><i id="rhDot" style="left:0"></i></div><p id="rhP"></p></div>
+  </div>
+  <ul class="tips" id="tips"></ul>
+  <p class="note">Mức tham khảo chung cho người khỏe mạnh trong nhà, không thay cho tư vấn y tế. Người già, trẻ nhỏ, phụ nữ có thai, người có bệnh tim mạch/hô hấp nhạy cảm hơn. Nguồn: NOAA (chỉ số nóng bức), EPA Hoa Kỳ (độ ẩm trong nhà 30–50%, dưới 60%).</p>
+</section>
+<section class="card logcard">
+  <div class="cardhead"><span class="lbl">Nhật ký kết nối</span><div class="sum" id="logsum"></div></div>
+  <ul class="loglist" id="loglist"></ul>
+  <div class="logfoot"><button class="lnk" id="logmore" type="button"></button><button class="lnk mute" id="logclear" type="button">Xóa nhật ký</button></div>
+  <p class="note" style="margin-top:6px">Chỉ ghi khi trang này đang mở trên máy này. Khoảng thời gian trang đóng hoặc chạy nền được ghi là "tạm dừng theo dõi".</p>
+</section>
 <p id="rej"></p>
 <noscript><p style="color:#f43f5e;font-weight:700;text-align:center">Trình xem này chặn JavaScript. Hãy mở link bằng Safari hoặc Chrome.</p></noscript>
 
@@ -158,7 +210,7 @@ footer{color:var(--faint);font-size:12px;text-align:center;margin-top:20px}
     <p class="note" id="note">Mã kit và khóa chỉ lưu trong trình duyệt của máy này, không gửi lên máy chủ nào. Dữ liệu đi qua <span id="brk"></span> được mã hóa ChaCha20 + HMAC-SHA256 – người không có khóa không đọc được.</p>
   </div>
 </details>
-<footer>Kit gửi số đo mỗi ~2 giây · Lịch sử 24 giờ lưu trên máy này</footer>
+<footer>Kit gửi số đo mỗi ~2 giây · Lịch sử 24 giờ và nhật ký 7 ngày lưu trên máy này</footer>
 </main>
 <script>
 {
@@ -241,20 +293,20 @@ function connect(){
       while(i<acc.length&&i<=4){const d=acc[i++];rem+=(d&127)*m;m*=128;if(!(d&128)){ok=true;break;}}
       if(!ok)break; if(rem>65536){ws.close();break;}
       if(acc.length<i+rem)break;const t=acc[0],b=acc.slice(i,i+rem);acc=acc.slice(i+rem);onPacket(t,b);}};
-  ws.onclose=()=>{clearInterval(ping);status("Mất kết nối máy chủ – thử lại sau 5 giây","var(--red)");setTimeout(connect,5000);};
+  ws.onclose=()=>{clearInterval(ping);netDown();status("Mất kết nối máy chủ – thử lại sau 5 giây","var(--red)");setTimeout(connect,5000);};
 }
 const base=()=>"stm32kit/"+id;
 function onPacket(t,b){
   if((t>>4)===2){ if(b[1]!==0){status("Máy chủ từ chối","var(--red)");return;}
     ws.send(pkt(0x82,[0,1,...str(base()+"/#"),0]));
     ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]));}catch(e){}},30000);
-    status("Đã kết nối – chờ dữ liệu từ kit","var(--mute)");}
+    status("Đã kết nối – chờ dữ liệu từ kit","var(--mute)");netUp();}
   else if((t>>4)===3){if(b.length<2)return;const tl=(b[0]<<8)|b[1];
     const topic=dec.decode(new Uint8Array(b.slice(2,2+tl)));
     if(topic!==base()+"/dht"&&topic!==base()+"/status")return;
     const r=openMsg(topic,dec.decode(new Uint8Array(b.slice(2+tl))));const retained=(t&1)===1;
     if(!r){reject();return;}
-    if(topic.endsWith("/status")){online=r.plain.trim()==="online";render();return;}
+    if(topic.endsWith("/status")){online=r.plain.trim()==="online";kitStatus(online,retained);render();return;}
     // chong phat lai: trong cung boot_id, counter phai tang
     const boot=r.nonce.slice(0,4).join("."),ctr=r.nonce.slice(4).reduce((a,x)=>a*256+x,0);
     if(lastCtr[boot]!==undefined&&ctr<=lastCtr[boot]){reject();return;}
@@ -276,15 +328,96 @@ function saveHist(){const now=Date.now();if(now-lastSave<30000)return;lastSave=n
 function onData(j,retained){
   const t=num(j.t),h=num(j.h),ok=j.st==="OK"&&t!==null&&h!==null;
   $("tv").textContent=ok?t.toFixed(1):"--.-";$("hv").textContent=ok?h.toFixed(1):"--.-";
-  arc("tArc",ok?(t-0)/50:0);arc("hArc",ok?h/100:0);
+  arc("tArc",ok?(t-0)/50:0);if(ok)health(t,h);arc("hArc",ok?h/100:0);
   tag("tTag",ok?tLabel(t):null);tag("hTag",ok?hLabel(h):null);
-  if(!retained){last=Date.now();online=true;if(ok){pts.push([last,t,h]);saveHist();}draw();}
+  if(!retained){last=Date.now();online=true;setKit(true);sensorState(ok,j.st);if(ok){pts.push([last,t,h]);saveHist();}draw();}
   $("upd").dataset.st=/^[A-Z_]{1,20}$/.test(j.st)?j.st:"ERR"; render();
 }
 function arc(i,f){f=Math.max(0,Math.min(1,f));$(i).setAttribute("stroke-dasharray",(245*f).toFixed(1)+" 400");}
 function tLabel(t){return t<18?["Lạnh","#0284c7"]:t<24?["Mát","#0d9488"]:t<=29?["Dễ chịu","#059669"]:t<=33?["Nóng","#d97706"]:["Rất nóng","#e11d48"];}
 function hLabel(h){return h<30?["Khô","#d97706"]:h<=60?["Dễ chịu","#059669"]:h<=75?["Hơi ẩm","#0284c7"]:["Ẩm cao","#4f46e5"];}
 function tag(i,v){const e=$(i);if(!v){e.textContent="—";e.style.color="";e.style.background="";return;}e.textContent=v[0];e.style.color=v[1];e.style.background=v[1]+"18";}
+
+/* ---------- nhat ky ket noi (chi luu tren may nay) ---------- */
+const LK="log_"+id; let LOG=[];
+try{const l=JSON.parse(LS.get(LK)||"[]");if(Array.isArray(l))LOG=l.filter(e=>e&&typeof e.t==="number"&&Date.now()-e.t<7*864e5);}catch(e){}
+function logAdd(k,title,sub,t){LOG.push({t:t||Date.now(),k,title,sub:sub||""});if(LOG.length>300)LOG=LOG.slice(-300);LS.set(LK,JSON.stringify(LOG));drawLog();}
+function dur(ms){const s=Math.round(ms/1000);if(s<60)return s+" giây";const m=Math.floor(s/60);if(m<60)return m+" phút "+(s%60)+" giây";const h=Math.floor(m/60);return h+" giờ "+(m%60)+" phút";}
+let kit=null, kitSince=0, sens=null, sensSince=0, netOk=null, netSince=0, wsUpAt=0, tick=Date.now(), logShow=8;
+function setKit(v,why){
+  if(v===kit)return;const now=Date.now();
+  if(kit===null) logAdd("info",v?"Bắt đầu theo dõi · kit đang trực tuyến":"Bắt đầu theo dõi · kit đang OFFLINE",v?"":"Kit không gửi dữ liệu (mất điện hoặc mất Wi-Fi)");
+  else if(v) logAdd("up","Kit kết nối lại","Gián đoạn "+dur(now-kitSince));
+  else logAdd("down","Kit mất kết nối",(why||"Mất điện hoặc mất Wi-Fi ở nhà")+(last?" · số đo cuối lúc "+new Date(last).toLocaleTimeString("vi-VN"):""));
+  kit=v;kitSince=(!v&&last&&now-last<120000)?last:now;}
+function kitStatus(on,retained){if(!on)setKit(false,"Kit báo mất kết nối (mất điện / mất Wi-Fi / mất Internet ở nhà)");else if(!retained&&kit===false)setKit(true);}
+function sensorState(ok,st){if(sens===ok)return;const now=Date.now();
+  if(!ok)logAdd("warn","Lỗi cảm biến DHT22","Mã lỗi "+st+" – kiểm tra dây cảm biến");else if(sens===false)logAdd("up","Cảm biến đọc lại bình thường","Lỗi kéo dài "+dur(now-sensSince));
+  sens=ok;sensSince=now;}
+function netUp(){const now=Date.now();wsUpAt=now;if(netOk===false)logAdd("net","Máy này có mạng trở lại","Mất mạng "+dur(now-netSince));netOk=true;}
+function netDown(){if(netOk===true){netOk=false;netSince=Date.now();logAdd("net","Máy này mất mạng / mất kết nối máy chủ","Không phải lỗi của kit – đang thử kết nối lại");}}
+/* phat hien trang bi tam dung (man hinh tat, chay nen) */
+setInterval(()=>{const now=Date.now(),gap=now-tick;tick=now;
+  if(gap>75000){logAdd("info","Tạm dừng theo dõi","Trang bị đóng/chạy nền từ "+new Date(now-gap).toLocaleTimeString("vi-VN")+" (~"+dur(gap)+")");kit=null;sens=null;last=0;wsUpAt=now;}
+  if(netOk&&now-wsUpAt>12000){const fresh=last&&now-last<20000;
+    if(fresh)setKit(true);else if(kit!==false&&(kit===true||online!==true||now-wsUpAt>25000))setKit(false,"Không nhận được số đo hơn 20 giây");}
+},2000);
+function drawLog(){
+  const ul=$("loglist");if(!ul)return;const L=LOG.slice().reverse(),now=Date.now();
+  const ico={down:"✕",up:"✓",warn:"!",info:"i",net:"⇅"};
+  ul.innerHTML=L.length?L.slice(0,logShow).map(e=>{const d=new Date(e.t),today=new Date().toDateString()===d.toDateString();
+    return `<li><span class="ico ${e.k}">${ico[e.k]||"i"}</span><div class="ev"><b></b><span></span></div><div class="when"><b>${d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</b>${today?"Hôm nay":d.toLocaleDateString("vi-VN")}</div></li>`;}).join(""):'<li style="display:block;color:var(--faint);font-size:13px">Chưa có sự kiện.</li>';
+  [...ul.querySelectorAll(".ev")].forEach((el,i)=>{el.children[0].textContent=L[i].title;el.children[1].textContent=L[i].sub;});
+  const day=LOG.filter(e=>now-e.t<864e5&&e.k==="down").length, sd=LOG.filter(e=>now-e.t<864e5&&e.k==="warn").length;
+  $("logsum").innerHTML=`<span class="chip">24 giờ: ${day} lần mất kết nối</span>`+(sd?`<span class="chip">${sd} lỗi cảm biến</span>`:"");
+  $("logmore").textContent=L.length>logShow?"Xem thêm ("+(L.length-logShow)+")":"";$("logmore").style.visibility=L.length>logShow?"visible":"hidden";}
+$("logmore").addEventListener("click",()=>{logShow+=20;drawLog();});
+$("logclear").addEventListener("click",()=>{LOG=[];LS.del(LK);drawLog();});
+drawLog();
+
+/* ---------- danh gia suc khoe ---------- */
+function heatIndexC(tc,rh){const T=tc*9/5+32;let HI=0.5*(T+61+(T-68)*1.2+rh*0.094);
+  if((HI+T)/2>=80){HI=-42.379+2.04901523*T+10.14333127*rh-.22475541*T*rh-.00683783*T*T-.05481717*rh*rh+.00122874*T*T*rh+.00085282*T*rh*rh-.00000199*T*T*rh*rh;
+    if(rh<13&&T>=80&&T<=112)HI-=((13-rh)/4)*Math.sqrt((17-Math.abs(T-95))/17);
+    else if(rh>85&&T>=80&&T<=87)HI+=((rh-85)/10)*((87-T)/5);}
+  return (HI-32)*5/9;}
+const LV=[{n:"Tốt",c:"#059669",bg:"#d1fae5",i:"😊"},{n:"Chấp nhận được",c:"#b45309",bg:"#fef3c7",i:"🙂"},{n:"Không tốt",c:"#c2410c",bg:"#ffedd5",i:"😓"},{n:"Nguy hiểm",c:"#be123c",bg:"#ffe4e6",i:"⚠️"}];
+function pos(v,a,b){return Math.max(2,Math.min(98,(v-a)/(b-a)*100))+"%";}
+function health(t,h){
+  if(t===null||h===null){return;}
+  const hi=heatIndexC(t,h);let L=[0,0,0],tips=[];
+  // chi so nong buc (NOAA): <27 binh thuong, 27-32 can than, 32-41 rat can than, 41-54 nguy hiem, >=54 cuc ky nguy hiem
+  let hiTxt,hiTag;
+  if(hi<27){hiTxt="Bình thường, không có nguy cơ say nóng.";hiTag="Bình thường";}
+  else if(hi<32){hiTxt="Cẩn thận: có thể mệt mỏi nếu ở lâu hoặc vận động nhiều.";hiTag="Cẩn thận";L[0]=1;}
+  else if(hi<41){hiTxt="Rất cẩn thận: có thể chuột rút, kiệt sức do nóng khi ở lâu hoặc vận động.";hiTag="Rất cẩn thận";L[0]=2;tips.push("Uống đủ nước, tránh vận động nặng trong phòng.");}
+  else if(hi<54){hiTxt="Nguy hiểm: dễ kiệt sức do nóng, có thể say nắng/sốc nhiệt.";hiTag="Nguy hiểm";L[0]=3;tips.push("Làm mát ngay: bật điều hòa/quạt, uống nước, không để người già, trẻ nhỏ ở trong phòng.");}
+  else {hiTxt="Cực kỳ nguy hiểm: nguy cơ sốc nhiệt rất cao.";hiTag="Cực kỳ nguy hiểm";L[0]=3;tips.push("Rời khỏi phòng hoặc làm mát ngay lập tức.");}
+  // nhiet do phong
+  let tcTxt;
+  if(t<16){tcTxt="Lạnh – dễ nhiễm lạnh, nhất là người già và trẻ nhỏ.";L[1]=2;tips.push("Giữ ấm, đóng bớt cửa, dùng chăn/máy sưởi.");}
+  else if(t<20){tcTxt="Hơi lạnh – nên mặc thêm áo.";L[1]=1;}
+  else if(t<=26){tcTxt="Dễ chịu (khoảng 20–26 °C).";}
+  else if(t<=28){tcTxt="Hơi nóng – có thể bật quạt.";L[1]=1;tips.push("Bật quạt hoặc mở cửa cho thoáng gió.");}
+  else if(t<=31){tcTxt="Nóng – nên bật quạt/điều hòa (khoảng 26–28 °C là vừa).";L[1]=1;tips.push("Bật quạt hoặc điều hòa khoảng 26–28 °C, kéo rèm che nắng.");}
+  else {tcTxt="Rất nóng – cần làm mát phòng.";L[1]=2;tips.push("Bật điều hòa khoảng 26–28 °C, kéo rèm che nắng, uống đủ nước.");}
+  // do am (EPA: 30-50% ly tuong, giu duoi 60%)
+  let rhTxt;
+  if(h<30){rhTxt="Không khí khô – dễ khô da, khô mắt, đau họng, chảy máu cam.";L[2]=2;tips.push("Dùng máy tạo ẩm hoặc đặt chậu nước trong phòng; uống thêm nước.");}
+  else if(h<=50){rhTxt="Lý tưởng (30–50%).";}
+  else if(h<=60){rhTxt="Chấp nhận được – vẫn dưới ngưỡng 60%.";}
+  else if(h<=70){rhTxt="Hơi ẩm – trên 60% nấm mốc, mạt bụi dễ phát triển, không tốt cho người dị ứng/hen.";L[2]=1;tips.push("Mở cửa thông gió, bật chế độ hút ẩm (Dry) của điều hòa.");}
+  else {rhTxt="Ẩm cao – nấm mốc, mạt bụi phát triển mạnh; dễ khó thở, dị ứng.";L[2]=2;tips.push("Dùng máy hút ẩm, phơi đồ ngoài trời, lau khô chỗ đọng nước.");}
+  const worst=Math.max(...L),lv=LV[worst];
+  const sub=worst===0?"Nhiệt độ và độ ẩm đều tốt cho sức khỏe":
+    ["chỉ số nóng bức","nhiệt độ","độ ẩm"].filter((x,i)=>L[i]===worst).map((x,i)=>i?x:x[0].toUpperCase()+x.slice(1)).join(", ")+(worst>=2?" chưa tốt cho sức khỏe":" ở mức cần lưu ý");
+  $("vIco").textContent=lv.i;$("vIco").style.background=lv.bg;$("vTitle").textContent=lv.n;$("vTitle").style.color=lv.c;$("vSub").textContent=sub;
+  $("hiV").textContent=hi.toFixed(1)+" °C";$("hiP").textContent=hiTxt;$("hiDot").style.left=pos(hi,20,60);
+  const tg=$("hiTag");tg.textContent=hiTag;tg.style.color=lv.c;tg.style.background=lv.bg;
+  $("tcV").textContent=t.toFixed(1)+" °C";$("tcP").textContent=tcTxt;$("tcDot").style.left=pos(t,10,35);
+  $("rhV").textContent=h.toFixed(0)+" %";$("rhP").textContent=rhTxt;$("rhDot").style.left=pos(h,0,100);
+  const T=$("tips");T.innerHTML="";(tips.length?tips:["Không cần làm gì thêm – môi trường trong nhà đang tốt."]).forEach(x=>{const li=document.createElement("li");li.textContent=x;T.appendChild(li);});
+}
 
 let range=36e5;
 function render(){
@@ -327,7 +460,7 @@ setInterval(render,1000);setInterval(draw,15000);
 $("f").addEventListener("submit",e=>{e.preventDefault();id=$("id").value.trim().toUpperCase();keyHex=$("key").value.trim();
   if(!embedded){LS.set("kitid",id);LS.set("kitkey",keyHex);}
   setKey(keyHex);last=0;online=null;rejected=0;lastCtr={};$("rej").textContent="";$("set").open=false;connect();});
-$("forget").addEventListener("click",()=>{LS.del("kitid");LS.del("kitkey");LS.del(HK);if(ws){ws.onclose=null;try{ws.close();}catch(e){}}location.reload();});
+$("forget").addEventListener("click",()=>{LS.del("kitid");LS.del("kitkey");LS.del(HK);LS.del(LK);if(ws){ws.onclose=null;try{ws.close();}catch(e){}}location.reload();});
 setKey(keyHex);draw();
 connect();
 }
