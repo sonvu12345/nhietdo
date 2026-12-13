@@ -2,72 +2,185 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nhiệt độ nhà">
-<meta name="theme-color" content="#111111">
-<title>Nhiệt độ & độ ẩm – xem từ xa</title>
+<meta name="theme-color" content="#0a0f1c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0f1c'/%3E%3Cpath d='M28 12a6 6 0 0 1 12 0v22a11 11 0 1 1-12 0z' fill='none' stroke='%23ff7a45' stroke-width='4'/%3E%3Ccircle cx='34' cy='44' r='6' fill='%23ff7a45'/%3E%3C/svg%3E">
+<title>Nhiệt độ & độ ẩm ở nhà</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--t:#e4002b;--h:light-dark(#0b57d0,#7fb0ff)}
+:root{
+  --bg:#0a0f1c;--ink:#eef2ff;--mute:#8b93ad;--faint:#5b637c;--line:rgba(255,255,255,.08);
+  --card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.07);
+  --t1:#ffb347;--t2:#ff4d6d;--h1:#38bdf8;--h2:#6366f1;
+  --ok:#34d399;--warn:#fbbf24;--red:#f43f5e;
+  --r:22px;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+  background-image:radial-gradient(900px 500px at 10% -10%,rgba(255,77,109,.16),transparent 60%),radial-gradient(900px 600px at 110% 10%,rgba(56,189,248,.14),transparent 60%);
+  background-attachment:fixed}
+.wrap{max-width:980px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.num,.mm dd,.upd,.axis{font-variant-numeric:tabular-nums}
+/* header */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 2px 18px}
+.eyebrow{margin:0 0 4px;color:var(--mute);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1{margin:0;font-size:clamp(22px,5.4vw,32px);line-height:1.1;font-weight:750;letter-spacing:-.02em}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+#stt{overflow:hidden;text-overflow:ellipsis}
+#dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--mute);box-shadow:0 0 0 0 currentColor}
+#dot.live{animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:opacity .4s}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lbl{display:flex;align-items:center;gap:8px;color:var(--mute);font-weight:600;font-size:14px}
+.lbl svg{width:18px;height:18px}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}
+.valrow{position:relative;display:grid;place-items:center;margin:8px auto 4px;width:min(100%,230px);aspect-ratio:1}
+.gauge{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
+.gauge circle{fill:none;stroke-width:9;stroke-linecap:round}
+.gauge .trk{stroke:rgba(255,255,255,.07)}
+.gauge .arc{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
+.num{text-align:center;line-height:1}
+.num b{display:block;font-size:clamp(54px,15vw,68px);font-weight:750;letter-spacing:-.04em}
+.num span{display:block;margin-top:6px;color:var(--mute);font-size:15px;font-weight:600}
+.t .num b{background:linear-gradient(180deg,#fff 10%,#ffc9a8 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h .num b{background:linear-gradient(180deg,#fff 10%,#b8dcff 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mm{display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.mm div{text-align:center}.mm div+div{border-left:1px solid var(--line)}
+.mm dt{color:var(--faint);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.mm dd{margin:3px 0 0;font-weight:700;font-size:16px}
+.stale .valrow,.stale .mm{opacity:.45}
+.upd{margin:14px 4px;color:var(--mute);font-size:13px;text-align:center}
+/* chart */
+.chartcard{margin-top:2px}
+.seg{display:flex;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{font:600 12.5px inherit;color:var(--mute);background:none;border:0;border-radius:9px;padding:7px 10px;cursor:pointer;min-height:32px}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.plot{margin-top:14px}
+.plot h3{margin:0 0 6px;font-size:12px;color:var(--faint);font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.plot svg{display:block;width:100%;height:150px;overflow:visible}
+.plot+.plot{margin-top:18px}
+.axis{fill:var(--faint);font-size:10.5px}
+.empty{fill:var(--faint);font-size:13px}
+/* settings */
+#rej{color:var(--warn);font-size:13px;text-align:center;margin:10px 0 0;min-height:1em}
+details.set{margin-top:14px;padding:0}
+details.set summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:650;display:flex;justify-content:space-between;align-items:center}
+details.set summary::-webkit-details-marker{display:none}
+details.set summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+details.set[open] summary::after{transform:rotate(225deg)}
+.setbody{padding:0 18px 18px}
+form{display:grid;gap:10px}
+label.f{display:grid;gap:6px;font-size:12.5px;color:var(--mute);font-weight:600}
+input{font:15px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);width:100%;outline:none}
+input:focus{border-color:rgba(56,189,248,.6)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+button.pri,button.sec{font:650 15px inherit;border-radius:12px;padding:12px 18px;min-height:46px;cursor:pointer;border:0}
+button.pri{background:linear-gradient(135deg,var(--h1),var(--h2));color:#fff;flex:1 1 160px}
+button.sec{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.note{color:var(--faint);font-size:12.5px;margin:14px 0 0}
+footer{color:var(--faint);font-size:12px;text-align:center;margin-top:20px}
+@media (max-width:640px){
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .card{padding:14px;border-radius:18px}
+  .cards .card{padding:14px 12px}
+  .lbl{font-size:13px;gap:6px}.lbl svg{width:16px;height:16px}
+  .tag{font-size:11px;padding:3px 8px}
+  .cards .cardhead{flex-wrap:wrap;gap:6px}
+  .valrow{margin:6px auto 0}
+  .gauge circle{stroke-width:10}
+  .num b{font-size:clamp(34px,10.5vw,52px)}
+  .num span{font-size:13px;margin-top:4px}
+  .mm{grid-template-columns:1fr 1fr;padding-top:10px}
+  .mm div:nth-child(3){display:none}
+  .mm dt{font-size:10px}.mm dd{font-size:14.5px}
+  .plot svg{height:130px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-header{border-top:6px solid var(--ink);padding-top:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
-h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;font-weight:800}
-#st{font-weight:700;display:flex;align-items:center;gap:8px}
-#dot{width:12px;height:12px;border-radius:50%;background:var(--mute)}
-.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:22px 0;border-top:1px solid var(--line)}
-.big div{padding:16px 0;border-bottom:1px solid var(--line)}
-.big b{display:block;font-size:clamp(64px,14vw,120px);line-height:1;font-weight:800;letter-spacing:-.02em}
-.big span{color:var(--mute)}
-#tv{color:var(--t)}#hv{color:var(--h)}
-#upd{color:var(--mute);margin:4px 0 18px}
-svg{width:100%;height:240px;display:block;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-form{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
-input{font:16px/1.2 inherit;padding:10px;border:1px solid var(--line);background:transparent;color:inherit;flex:1 1 260px;border-radius:4px}
-button{font:600 16px inherit;padding:10px 18px;min-height:44px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
-small{color:var(--mute)}
-#rej{color:#dc7800}
 </style>
 </head>
 <body>
-<main>
-<header><h1>Nhiệt độ & độ ẩm ở nhà</h1><div id="st"><i id="dot"></i><span id="stt">Đang kết nối…</span></div></header>
-<section class="big">
- <div><span>Nhiệt độ</span><b id="tv">--.-</b><span>°C · sai số ±0.5 °C</span></div>
- <div><span>Độ ẩm</span><b id="hv">--.-</b><span>%RH · sai số ±2–5 %RH</span></div>
+<main class="wrap">
+<header class="top">
+  <div><p class="eyebrow">Ở nhà · DHT22</p><h1>Nhiệt độ &amp; độ ẩm</h1></div>
+  <div class="pill" id="st"><i id="dot"></i><span id="stt">Đang kết nối…</span></div>
+</header>
+
+<section class="cards" id="cards">
+  <article class="card t">
+    <div class="cardhead"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="#ff8a5b" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>Nhiệt độ</span><span class="tag" id="tTag">—</span></div>
+    <div class="valrow">
+      <svg class="gauge" viewBox="0 0 120 120"><defs><linearGradient id="gT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff4d6d"/></linearGradient></defs>
+        <circle class="trk" cx="60" cy="60" r="52" stroke-dasharray="245 400"/><circle class="arc" id="tArc" cx="60" cy="60" r="52" stroke="url(#gT)" stroke-dasharray="0 400"/></svg>
+      <div class="num"><b id="tv">--.-</b><span>°C</span></div>
+    </div>
+    <dl class="mm"><div><dt>Thấp nhất</dt><dd id="tMin">–</dd></div><div><dt>Cao nhất</dt><dd id="tMax">–</dd></div><div><dt>Sai số</dt><dd>±0.5°</dd></div></dl>
+  </article>
+  <article class="card h">
+    <div class="cardhead"><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="#5fb8ff" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg>Độ ẩm</span><span class="tag" id="hTag">—</span></div>
+    <div class="valrow">
+      <svg class="gauge" viewBox="0 0 120 120"><defs><linearGradient id="gH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs>
+        <circle class="trk" cx="60" cy="60" r="52" stroke-dasharray="245 400"/><circle class="arc" id="hArc" cx="60" cy="60" r="52" stroke="url(#gH)" stroke-dasharray="0 400"/></svg>
+      <div class="num"><b id="hv">--.-</b><span>%RH</span></div>
+    </div>
+    <dl class="mm"><div><dt>Thấp nhất</dt><dd id="hMin">–</dd></div><div><dt>Cao nhất</dt><dd id="hMax">–</dd></div><div><dt>Sai số</dt><dd>±2–5%</dd></div></dl>
+  </article>
 </section>
-<p id="upd">Chưa nhận dữ liệu.</p>
-<svg id="ch" aria-label="Đồ thị từ lúc mở trang"></svg>
-<small>Đồ thị: dữ liệu từ lúc mở trang (đỏ = nhiệt độ, xanh = độ ẩm). Kit gửi lên Internet mỗi ~2 giây, đã mã hóa.</small>
-<p><small id="rej"></small></p>
-<noscript><p style="color:#e4002b;font-weight:700">Trình xem này chặn JavaScript. Hãy mở link bằng Safari/Chrome.</p></noscript>
-<form id="f">
- <input id="id" placeholder="Mã kit (24 ký tự)" autocomplete="off" spellcheck="false">
- <input id="key" type="password" placeholder="Khóa (64 ký tự)" autocomplete="off" spellcheck="false">
- <button>Lưu &amp; xem</button>
-</form>
-<p><button id="forget" type="button" style="background:transparent;color:var(--mute);border:1px solid var(--line)">Xóa mã kit &amp; khóa khỏi máy này</button></p>
-<small>Trang này không chứa khóa. Mã kit và khóa chỉ lưu trong trình duyệt của máy bạn, không gửi lên máy chủ nào. Máy chủ: <span id="brk"></span> (MQTT công cộng, dữ liệu đi qua đã được mã hóa ChaCha20 + HMAC-SHA256). Cần mạng cho phép cổng 8884.</small>
+
+<p class="upd" id="upd">Chưa nhận dữ liệu.</p>
+
+<section class="card chartcard">
+  <div class="cardhead"><span class="lbl">Diễn biến</span>
+    <div class="seg" id="seg"><button data-r="600000">10 phút</button><button data-r="3600000" class="on">1 giờ</button><button data-r="86400000">24 giờ</button></div></div>
+  <div class="plot"><h3><span>Nhiệt độ (°C)</span><span id="tRange"></span></h3><svg id="chT"></svg></div>
+  <div class="plot"><h3><span>Độ ẩm (%RH)</span><span id="hRange"></span></h3><svg id="chH"></svg></div>
+</section>
+<p id="rej"></p>
+<noscript><p style="color:#f43f5e;font-weight:700;text-align:center">Trình xem này chặn JavaScript. Hãy mở link bằng Safari hoặc Chrome.</p></noscript>
+
+<details class="card set" id="set">
+  <summary>Cài đặt &amp; bảo mật</summary>
+  <div class="setbody">
+    <form id="f">
+      <label class="f">Mã kit<input id="id" placeholder="24 ký tự" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="f">Khóa giải mã<input id="key" type="password" placeholder="64 ký tự" autocomplete="off" spellcheck="false"></label>
+      <div class="btns"><button class="pri">Lưu &amp; xem</button><button class="sec" id="forget" type="button">Xóa khỏi máy này</button></div>
+    </form>
+    <p class="note" id="note">Mã kit và khóa chỉ lưu trong trình duyệt của máy này, không gửi lên máy chủ nào. Dữ liệu đi qua <span id="brk"></span> được mã hóa ChaCha20 + HMAC-SHA256 – người không có khóa không đọc được.</p>
+  </div>
+</details>
+<footer>Kit gửi số đo mỗi ~2 giây · Lịch sử 24 giờ lưu trên máy này</footer>
 </main>
 <script>
 {
-const CFG_BROKER="__BROKER__";
+const CFG_ID="__DEVICE_ID__", CFG_KEY="__KEY__", CFG_BROKER="__BROKER__";
 const broker=CFG_BROKER.startsWith("__")?"broker.hivemq.com":CFG_BROKER;
+const embedded=!CFG_ID.startsWith("__")&&!CFG_KEY.startsWith("__");
 const $=i=>document.getElementById(i);
+const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
 let id="", keyHex="";
-try{ id=localStorage.getItem("kitid")||""; keyHex=localStorage.getItem("kitkey")||""; }catch(e){}
-/* link cai dat: #id=<24 hex>&k=<64 hex> (phan sau # khong bao gio gui len may chu) */
-if(location.hash.length>1){
-  const p=new URLSearchParams(location.hash.slice(1)), hi=(p.get("id")||"").toUpperCase(), hk=p.get("k")||"";
-  if(/^[0-9A-F]{24}$/.test(hi)&&/^[0-9A-Fa-f]{64}$/.test(hk)){id=hi;keyHex=hk;try{localStorage.setItem("kitid",id);localStorage.setItem("kitkey",keyHex);}catch(e){}}
-  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+if(embedded){id=CFG_ID;keyHex=CFG_KEY;}
+else{
+  id=LS.get("kitid")||""; keyHex=LS.get("kitkey")||"";
+  /* link cai dat: #id=<24 hex>&k=<64 hex> (phan sau # khong bao gio gui len may chu web) */
+  if(location.hash.length>1){
+    const p=new URLSearchParams(location.hash.slice(1)),hi=(p.get("id")||"").toUpperCase(),hk=p.get("k")||"";
+    if(/^[0-9A-F]{24}$/.test(hi)&&/^[0-9A-Fa-f]{64}$/.test(hk)){id=hi;keyHex=hk;LS.set("kitid",id);LS.set("kitkey",keyHex);}
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  }
 }
-$("id").value=id; $("key").value=keyHex; $("brk").textContent=broker+":8884";
-if(id&&keyHex) $("f").style.display="none";
+$("id").value=id; $("key").value=keyHex; $("brk").textContent=broker;
+if(embedded){$("f").style.display="none";$("note").textContent="File này chứa khóa giải mã – chỉ giữ cho riêng bạn. Dữ liệu đi qua "+broker+" được mã hóa ChaCha20 + HMAC-SHA256.";}
+else if(!(id&&keyHex)) $("set").open=true;
 
 /* ---------- SHA-256 / HMAC / ChaCha20 (cung dinh dang voi firmware seal.c) ---------- */
 const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
@@ -150,36 +263,72 @@ function onPacket(t,b){
 }
 function reject(){rejected++;$("rej").textContent="Đã chặn "+rejected+" tin không hợp lệ (sai khóa hoặc giả mạo).";}
 const num=v=>{const n=Number(v);return v!==null&&isFinite(n)&&n>-100&&n<200?n:null;};
+
+/* ---------- lich su (chi so do, khong co khoa) ---------- */
+const HK="hist_"+id;
+try{const h=JSON.parse(LS.get(HK)||"[]");if(Array.isArray(h))pts=h.filter(p=>Array.isArray(p)&&p.length===3&&Date.now()-p[0]<864e5);}catch(e){}
+let lastSave=0;
+function saveHist(){const now=Date.now();if(now-lastSave<30000)return;lastSave=now;
+  // > 1 gio: giu 1 diem/phut
+  const out=[];let lm=-1;for(const p of pts){if(now-p[0]>864e5)continue;if(now-p[0]>36e5){const m=Math.floor(p[0]/6e4);if(m===lm)continue;lm=m;}out.push(p);}
+  pts=out;LS.set(HK,JSON.stringify(out));}
+
 function onData(j,retained){
   const t=num(j.t),h=num(j.h),ok=j.st==="OK"&&t!==null&&h!==null;
   $("tv").textContent=ok?t.toFixed(1):"--.-";$("hv").textContent=ok?h.toFixed(1):"--.-";
-  if(!retained){last=Date.now();online=true;if(ok)pts.push([last,t,h]);if(pts.length>1800)pts.shift();draw();}
+  arc("tArc",ok?(t-0)/50:0);arc("hArc",ok?h/100:0);
+  tag("tTag",ok?tLabel(t):null);tag("hTag",ok?hLabel(h):null);
+  if(!retained){last=Date.now();online=true;if(ok){pts.push([last,t,h]);saveHist();}draw();}
   $("upd").dataset.st=/^[A-Z_]{1,20}$/.test(j.st)?j.st:"ERR"; render();
 }
+function arc(i,f){f=Math.max(0,Math.min(1,f));$(i).setAttribute("stroke-dasharray",(245*f).toFixed(1)+" 400");}
+function tLabel(t){return t<18?["Lạnh","#7dd3fc"]:t<24?["Mát","#5eead4"]:t<=29?["Dễ chịu","#34d399"]:t<=33?["Nóng","#fbbf24"]:["Rất nóng","#f43f5e"];}
+function hLabel(h){return h<30?["Khô","#fbbf24"]:h<=60?["Dễ chịu","#34d399"]:h<=75?["Hơi ẩm","#7dd3fc"]:["Ẩm cao","#818cf8"];}
+function tag(i,v){const e=$(i);if(!v){e.textContent="—";e.style.color="";e.style.background="";return;}e.textContent=v[0];e.style.color=v[1];e.style.background=v[1]+"22";}
+
+let range=36e5;
 function render(){
-  const st=$("upd").dataset.st, fresh=last&&Date.now()-last<15000;
-  if(fresh) status(st==="OK"?"Kit online":"Kit online – lỗi cảm biến: "+st,st==="OK"?"#1e9646":"#dc7800");
-  else if(online===false) status("Kit đang OFFLINE (mất điện / mất Wi-Fi)","var(--red)");
-  else if(online) status("Kit online – chờ dữ liệu mới","#dc7800");
-  $("upd").textContent=last?"Cập nhật "+Math.round((Date.now()-last)/1000)+" giây trước ("+new Date(last).toLocaleTimeString("vi-VN")+")":"Giá trị hiển thị là lần đo cuối kit đã gửi; đang chờ dữ liệu mới.";
+  const st=$("upd").dataset.st, fresh=last&&Date.now()-last<15000, d=$("dot");
+  d.classList.toggle("live",!!fresh&&st==="OK");
+  if(fresh) status(st==="OK"?"Đang trực tuyến":"Lỗi cảm biến: "+st,st==="OK"?"var(--ok)":"var(--warn)");
+  else if(online===false) status("Kit OFFLINE","var(--red)");
+  else if(online) status("Chờ dữ liệu mới","var(--warn)");
+  $("cards").classList.toggle("stale",!fresh);
+  if(last){const s=Math.round((Date.now()-last)/1000);
+    $("upd").textContent=(s<3?"Vừa cập nhật":"Cập nhật "+(s<120?s+" giây":Math.round(s/60)+" phút")+" trước")+" · "+new Date(last).toLocaleTimeString("vi-VN");}
+  else $("upd").textContent=online===false?"Kit đang offline (mất điện hoặc mất Wi-Fi). Giá trị là lần đo cuối.":"Đang chờ số đo mới từ kit…";
+  if(online===false&&!fresh)$("upd").textContent="Kit đang OFFLINE (mất điện / mất Wi-Fi)"+(last?" · lần cuối "+new Date(last).toLocaleTimeString("vi-VN"):"");
 }
-function draw(){
-  const s=$("ch"),W=s.clientWidth,H=s.clientHeight;if(pts.length<2||!W){s.innerHTML="";return;}
-  const t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;const ts=pts.map(p=>p[1]);
-  let lo=Math.min(...ts),hi=Math.max(...ts);if(hi-lo<2){lo-=1;hi+=1;}
-  const x=t=>(t-t0)/(t1-t0||1)*(W-60)+40,yt=v=>H-12-(v-lo)/(hi-lo)*(H-30),yh=v=>H-12-v/100*(H-30);
-  const line=(f,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(p=>x(p[0]).toFixed(1)+","+f(p).toFixed(1)).join(" ")}"/>`;
-  s.innerHTML=`<text x="4" y="16" font-size="13" fill="var(--t)">${hi.toFixed(1)}°</text><text x="4" y="${H-14}" font-size="13" fill="var(--t)">${lo.toFixed(1)}°</text>`+
-    line(p=>yh(p[2]),"var(--h)")+line(p=>yt(p[1]),"var(--t)");
+function fmtT(ms){const d=new Date(ms);return d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});}
+function plot(svgId,idx,c1,c2,unit,rangeId,minId,maxId){
+  const s=$(svgId),W=s.clientWidth||300,H=s.clientHeight||150,now=Date.now();
+  const P=pts.filter(p=>now-p[0]<=range);
+  const all=pts.filter(p=>now-p[0]<=864e5).map(p=>p[idx]);
+  $(minId).textContent=all.length?Math.min(...all).toFixed(1):"–";$(maxId).textContent=all.length?Math.max(...all).toFixed(1):"–";
+  if(P.length<2){s.innerHTML=`<text class="empty" x="${W/2}" y="${H/2}" text-anchor="middle">Đang thu thập dữ liệu…</text>`;$(rangeId).textContent="";return;}
+  const vs=P.map(p=>p[idx]);let lo=Math.min(...vs),hi=Math.max(...vs);const pad=Math.max(.6,(hi-lo)*.2);lo-=pad;hi+=pad;
+  const L=34,R=8,T=8,B=20,t0=now-range,x=t=>L+(t-t0)/range*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let d="";P.forEach((p,i)=>{const X=x(Math.max(p[0],t0)).toFixed(1),Y=y(p[idx]).toFixed(1);d+=(i?(P[i][0]-P[i-1][0]>Math.max(12e4,range/40)?"M":"L"):"M")+X+","+Y;});
+  const lp=P[P.length-1],gid=svgId+"g";
+  let g="";for(let k=0;k<3;k++){const v=lo+(hi-lo)*(k+.5)/3,Y=y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${Y}" y2="${Y}" stroke="rgba(255,255,255,.06)"/><text class="axis" x="${L-6}" y="${+Y+3.5}" text-anchor="end">${v.toFixed(range>36e5||hi-lo>8?0:1)}</text>`;}
+  const xl=[t0,t0+range/2,now].map((t,i)=>`<text class="axis" x="${x(t)}" y="${H-4}" text-anchor="${["start","middle","end"][i]}">${i===2?"bây giờ":fmtT(t)}</text>`).join("");
+  const first=x(Math.max(P[0][0],t0)).toFixed(1),lx=x(lp[0]).toFixed(1);
+  s.innerHTML=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c2}" stop-opacity=".35"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${gid}l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${g}${xl}
+    <path d="${d.replace(/M/g,"L").replace(/^L/,"M")}L${lx},${H-B}L${first},${H-B}Z" fill="url(#${gid})"/>
+    <path d="${d}" fill="none" stroke="url(#${gid}l)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${lx}" cy="${y(lp[idx]).toFixed(1)}" r="4.5" fill="${c2}" stroke="#0a0f1c" stroke-width="2"/>`;
+  $(rangeId).textContent=Math.min(...vs).toFixed(1)+" – "+Math.max(...vs).toFixed(1)+" "+unit;
 }
-new ResizeObserver(draw).observe($("ch"));
-setInterval(render,1000);
+function draw(){plot("chT",1,"#ffb347","#ff4d6d","°C","tRange","tMin","tMax");plot("chH",2,"#38bdf8","#6366f1","%","hRange","hMin","hMax");}
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;range=+b.dataset.r;for(const x of $("seg").children)x.classList.toggle("on",x===b);draw();});
+new ResizeObserver(draw).observe($("chT"));
+setInterval(render,1000);setInterval(draw,15000);
 $("f").addEventListener("submit",e=>{e.preventDefault();id=$("id").value.trim().toUpperCase();keyHex=$("key").value.trim();
-  try{localStorage.setItem("kitid",id);localStorage.setItem("kitkey",keyHex);}catch(x){}
-  setKey(keyHex);pts=[];last=0;online=null;rejected=0;lastCtr={};$("rej").textContent="";connect();});
-$("forget").addEventListener("click",()=>{try{localStorage.removeItem("kitid");localStorage.removeItem("kitkey");}catch(e){}
-  if(ws){ws.onclose=null;try{ws.close();}catch(e){}} location.reload();});
-setKey(keyHex);
+  if(!embedded){LS.set("kitid",id);LS.set("kitkey",keyHex);}
+  setKey(keyHex);last=0;online=null;rejected=0;lastCtr={};$("rej").textContent="";$("set").open=false;connect();});
+$("forget").addEventListener("click",()=>{LS.del("kitid");LS.del("kitkey");LS.del(HK);if(ws){ws.onclose=null;try{ws.close();}catch(e){}}location.reload();});
+setKey(keyHex);draw();
 connect();
 }
 </script>
