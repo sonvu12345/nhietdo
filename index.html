@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nhiệt độ nhà">
+<meta name="theme-color" content="#111111">
+<title>Nhiệt độ & độ ẩm – xem từ xa</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--t:#e4002b;--h:light-dark(#0b57d0,#7fb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+header{border-top:6px solid var(--ink);padding-top:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;font-weight:800}
+#st{font-weight:700;display:flex;align-items:center;gap:8px}
+#dot{width:12px;height:12px;border-radius:50%;background:var(--mute)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:22px 0;border-top:1px solid var(--line)}
+.big div{padding:16px 0;border-bottom:1px solid var(--line)}
+.big b{display:block;font-size:clamp(64px,14vw,120px);line-height:1;font-weight:800;letter-spacing:-.02em}
+.big span{color:var(--mute)}
+#tv{color:var(--t)}#hv{color:var(--h)}
+#upd{color:var(--mute);margin:4px 0 18px}
+svg{width:100%;height:240px;display:block;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+input{font:16px/1.2 inherit;padding:10px;border:1px solid var(--line);background:transparent;color:inherit;flex:1 1 260px;border-radius:4px}
+button{font:600 16px inherit;padding:10px 18px;min-height:44px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+small{color:var(--mute)}
+#rej{color:#dc7800}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Nhiệt độ & độ ẩm ở nhà</h1><div id="st"><i id="dot"></i><span id="stt">Đang kết nối…</span></div></header>
+<section class="big">
+ <div><span>Nhiệt độ</span><b id="tv">--.-</b><span>°C · sai số ±0.5 °C</span></div>
+ <div><span>Độ ẩm</span><b id="hv">--.-</b><span>%RH · sai số ±2–5 %RH</span></div>
+</section>
+<p id="upd">Chưa nhận dữ liệu.</p>
+<svg id="ch" aria-label="Đồ thị từ lúc mở trang"></svg>
+<small>Đồ thị: dữ liệu từ lúc mở trang (đỏ = nhiệt độ, xanh = độ ẩm). Kit gửi lên Internet mỗi ~2 giây, đã mã hóa.</small>
+<p><small id="rej"></small></p>
+<noscript><p style="color:#e4002b;font-weight:700">Trình xem này chặn JavaScript. Hãy mở link bằng Safari/Chrome.</p></noscript>
+<form id="f">
+ <input id="id" placeholder="Mã kit (24 ký tự)" autocomplete="off" spellcheck="false">
+ <input id="key" type="password" placeholder="Khóa (64 ký tự)" autocomplete="off" spellcheck="false">
+ <button>Lưu &amp; xem</button>
+</form>
+<p><button id="forget" type="button" style="background:transparent;color:var(--mute);border:1px solid var(--line)">Xóa mã kit &amp; khóa khỏi máy này</button></p>
+<small>Trang này không chứa khóa. Mã kit và khóa chỉ lưu trong trình duyệt của máy bạn, không gửi lên máy chủ nào. Máy chủ: <span id="brk"></span> (MQTT công cộng, dữ liệu đi qua đã được mã hóa ChaCha20 + HMAC-SHA256). Cần mạng cho phép cổng 8884.</small>
+</main>
+<script>
+{
+const CFG_BROKER="__BROKER__";
+const broker=CFG_BROKER.startsWith("__")?"broker.hivemq.com":CFG_BROKER;
+const $=i=>document.getElementById(i);
+let id="", keyHex="";
+try{ id=localStorage.getItem("kitid")||""; keyHex=localStorage.getItem("kitkey")||""; }catch(e){}
+/* link cai dat: #id=<24 hex>&k=<64 hex> (phan sau # khong bao gio gui len may chu) */
+if(location.hash.length>1){
+  const p=new URLSearchParams(location.hash.slice(1)), hi=(p.get("id")||"").toUpperCase(), hk=p.get("k")||"";
+  if(/^[0-9A-F]{24}$/.test(hi)&&/^[0-9A-Fa-f]{64}$/.test(hk)){id=hi;keyHex=hk;try{localStorage.setItem("kitid",id);localStorage.setItem("kitkey",keyHex);}catch(e){}}
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+}
+$("id").value=id; $("key").value=keyHex; $("brk").textContent=broker+":8884";
+if(id&&keyHex) $("f").style.display="none";
+
+/* ---------- SHA-256 / HMAC / ChaCha20 (cung dinh dang voi firmware seal.c) ---------- */
+const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256(m){const l=m.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(m);b[l]=0x80;const bits=l*8;
+  for(let i=0;i<8;i++)b[n-1-i]=Math.floor(bits/2**(8*i))&255;
+  const h=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),w=new Uint32Array(64);
+  const r=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=b[o+4*i]<<24|b[o+4*i+1]<<16|b[o+4*i+2]<<8|b[o+4*i+3];
+    for(let i=16;i<64;i++)w[i]=w[i-16]+(r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3))+w[i-7]+(r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10));
+    let[a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const t1=hh+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i]|0,t2=(r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c))|0;
+      hh=g;g=f;f=e;e=d+t1|0;d=c;c=bb;bb=a;a=t1+t2|0;}
+    h[0]+=a;h[1]+=bb;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=hh;}
+  const out=new Uint8Array(32);for(let i=0;i<8;i++){out[4*i]=h[i]>>>24;out[4*i+1]=h[i]>>>16;out[4*i+2]=h[i]>>>8;out[4*i+3]=h[i];}return out;}
+function cat(...a){const n=a.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;}
+function hmac(k,m){const kk=new Uint8Array(64);kk.set(k.length>64?sha256(k):k);
+  return sha256(cat(kk.map(x=>x^0x5c),sha256(cat(kk.map(x=>x^0x36),m))));}
+function chacha(key,nonce,ctr,data){const s=new Uint32Array(16),x=new Uint32Array(16),dv=new DataView(key.buffer,key.byteOffset),nv=new DataView(nonce.buffer,nonce.byteOffset);
+  s.set([0x61707865,0x3320646e,0x79622d32,0x6b206574]);for(let i=0;i<8;i++)s[4+i]=dv.getUint32(4*i,true);
+  for(let i=0;i<3;i++)s[13+i]=nv.getUint32(4*i,true);
+  const R=(v,c)=>(v<<c)|(v>>>(32-c));
+  const q=(a,b,c,d)=>{x[a]+=x[b];x[d]=R(x[d]^x[a],16);x[c]+=x[d];x[b]=R(x[b]^x[c],12);x[a]+=x[b];x[d]=R(x[d]^x[a],8);x[c]+=x[d];x[b]=R(x[b]^x[c],7);};
+  const out=new Uint8Array(data);
+  for(let o=0;o<out.length;o+=64){s[12]=ctr++;x.set(s);
+    for(let i=0;i<10;i++){q(0,4,8,12);q(1,5,9,13);q(2,6,10,14);q(3,7,11,15);q(0,5,10,15);q(1,6,11,12);q(2,7,8,13);q(3,4,9,14);}
+    for(let i=0;i<64&&o+i<out.length;i++)out[o+i]^=((x[i>>2]+s[i>>2])>>>(8*(i&3)))&255;}
+  return out;}
+const enc=new TextEncoder(), dec=new TextDecoder();
+let KEY=null, MACK=null;
+function setKey(h){KEY=null;MACK=null;if(!/^[0-9A-Fa-f]{64}$/.test(h))return false;KEY=new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));MACK=sha256(cat(enc.encode("stm32kit-mac"),KEY));return true;}
+/* tra ve {plain, nonce} hoac null neu sai khoa / bi sua */
+function openMsg(topic,payload){
+  if(!KEY||!payload.startsWith("e1:")||payload.length>1000)return null;
+  let raw;try{raw=Uint8Array.from(atob(payload.slice(3)),c=>c.charCodeAt(0));}catch(e){return null;}
+  if(raw.length<28)return null;
+  const body=raw.slice(0,raw.length-16),tag=raw.slice(raw.length-16);
+  const exp=hmac(MACK,cat(enc.encode(topic),new Uint8Array([0]),body));
+  let d=0;for(let i=0;i<16;i++)d|=exp[i]^tag[i];if(d)return null;
+  const nonce=body.slice(0,12);
+  return {plain:dec.decode(chacha(KEY,nonce,1,body.slice(12))),nonce};}
+
+/* ---------- MQTT qua WebSocket ---------- */
+let ws=null, ping=null, last=0, online=null, pts=[], rejected=0, lastCtr={};
+function str(s){const b=enc.encode(s);return [b.length>>8,b.length&255,...b];}
+function pkt(t,body){const r=[];let n=body.length;do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;r.push(d);}while(n>0);return new Uint8Array([t,...r,...body]);}
+function status(txt,color){$("stt").textContent=txt;$("dot").style.background=color;}
+function connect(){
+  if(ws){ws.onclose=null;try{ws.close();}catch(e){} }
+  clearInterval(ping);
+  if(!/^[0-9A-Fa-f]{24}$/.test(id)){status("Nhập mã kit","var(--mute)");return;}
+  if(!KEY){status("Nhập khóa (64 ký tự)","var(--mute)");return;}
+  status("Đang kết nối…","var(--mute)");
+  ws=new WebSocket("wss://"+broker+":8884/mqtt",["mqtt"]); ws.binaryType="arraybuffer";
+  let acc=[];
+  ws.onopen=()=>{ws.send(pkt(0x10,[...str("MQTT"),4,2,0,60,...str("web-"+Math.random().toString(16).slice(2,10))]));};
+  ws.onmessage=e=>{acc.push(...new Uint8Array(e.data));
+    for(;;){if(acc.length<2)break;let m=1,rem=0,i=1,ok=false;
+      while(i<acc.length&&i<=4){const d=acc[i++];rem+=(d&127)*m;m*=128;if(!(d&128)){ok=true;break;}}
+      if(!ok)break; if(rem>65536){ws.close();break;}
+      if(acc.length<i+rem)break;const t=acc[0],b=acc.slice(i,i+rem);acc=acc.slice(i+rem);onPacket(t,b);}};
+  ws.onclose=()=>{clearInterval(ping);status("Mất kết nối máy chủ – thử lại sau 5 giây","var(--red)");setTimeout(connect,5000);};
+}
+const base=()=>"stm32kit/"+id;
+function onPacket(t,b){
+  if((t>>4)===2){ if(b[1]!==0){status("Máy chủ từ chối","var(--red)");return;}
+    ws.send(pkt(0x82,[0,1,...str(base()+"/#"),0]));
+    ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]));}catch(e){}},30000);
+    status("Đã kết nối – chờ dữ liệu từ kit","var(--mute)");}
+  else if((t>>4)===3){if(b.length<2)return;const tl=(b[0]<<8)|b[1];
+    const topic=dec.decode(new Uint8Array(b.slice(2,2+tl)));
+    if(topic!==base()+"/dht"&&topic!==base()+"/status")return;
+    const r=openMsg(topic,dec.decode(new Uint8Array(b.slice(2+tl))));const retained=(t&1)===1;
+    if(!r){reject();return;}
+    if(topic.endsWith("/status")){online=r.plain.trim()==="online";render();return;}
+    // chong phat lai: trong cung boot_id, counter phai tang
+    const boot=r.nonce.slice(0,4).join("."),ctr=r.nonce.slice(4).reduce((a,x)=>a*256+x,0);
+    if(lastCtr[boot]!==undefined&&ctr<=lastCtr[boot]){reject();return;}
+    lastCtr[boot]=ctr;
+    try{onData(JSON.parse(r.plain),retained);}catch(e){reject();}}
+}
+function reject(){rejected++;$("rej").textContent="Đã chặn "+rejected+" tin không hợp lệ (sai khóa hoặc giả mạo).";}
+const num=v=>{const n=Number(v);return v!==null&&isFinite(n)&&n>-100&&n<200?n:null;};
+function onData(j,retained){
+  const t=num(j.t),h=num(j.h),ok=j.st==="OK"&&t!==null&&h!==null;
+  $("tv").textContent=ok?t.toFixed(1):"--.-";$("hv").textContent=ok?h.toFixed(1):"--.-";
+  if(!retained){last=Date.now();online=true;if(ok)pts.push([last,t,h]);if(pts.length>1800)pts.shift();draw();}
+  $("upd").dataset.st=/^[A-Z_]{1,20}$/.test(j.st)?j.st:"ERR"; render();
+}
+function render(){
+  const st=$("upd").dataset.st, fresh=last&&Date.now()-last<15000;
+  if(fresh) status(st==="OK"?"Kit online":"Kit online – lỗi cảm biến: "+st,st==="OK"?"#1e9646":"#dc7800");
+  else if(online===false) status("Kit đang OFFLINE (mất điện / mất Wi-Fi)","var(--red)");
+  else if(online) status("Kit online – chờ dữ liệu mới","#dc7800");
+  $("upd").textContent=last?"Cập nhật "+Math.round((Date.now()-last)/1000)+" giây trước ("+new Date(last).toLocaleTimeString("vi-VN")+")":"Giá trị hiển thị là lần đo cuối kit đã gửi; đang chờ dữ liệu mới.";
+}
+function draw(){
+  const s=$("ch"),W=s.clientWidth,H=s.clientHeight;if(pts.length<2||!W){s.innerHTML="";return;}
+  const t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;const ts=pts.map(p=>p[1]);
+  let lo=Math.min(...ts),hi=Math.max(...ts);if(hi-lo<2){lo-=1;hi+=1;}
+  const x=t=>(t-t0)/(t1-t0||1)*(W-60)+40,yt=v=>H-12-(v-lo)/(hi-lo)*(H-30),yh=v=>H-12-v/100*(H-30);
+  const line=(f,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(p=>x(p[0]).toFixed(1)+","+f(p).toFixed(1)).join(" ")}"/>`;
+  s.innerHTML=`<text x="4" y="16" font-size="13" fill="var(--t)">${hi.toFixed(1)}°</text><text x="4" y="${H-14}" font-size="13" fill="var(--t)">${lo.toFixed(1)}°</text>`+
+    line(p=>yh(p[2]),"var(--h)")+line(p=>yt(p[1]),"var(--t)");
+}
+new ResizeObserver(draw).observe($("ch"));
+setInterval(render,1000);
+$("f").addEventListener("submit",e=>{e.preventDefault();id=$("id").value.trim().toUpperCase();keyHex=$("key").value.trim();
+  try{localStorage.setItem("kitid",id);localStorage.setItem("kitkey",keyHex);}catch(x){}
+  setKey(keyHex);pts=[];last=0;online=null;rejected=0;lastCtr={};$("rej").textContent="";connect();});
+$("forget").addEventListener("click",()=>{try{localStorage.removeItem("kitid");localStorage.removeItem("kitkey");}catch(e){}
+  if(ws){ws.onclose=null;try{ws.close();}catch(e){}} location.reload();});
+setKey(keyHex);
+connect();
+}
+</script>
+</body>
+</html>
